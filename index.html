@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Retailer Catalog & Order Form (Sample)</title>
+  <style>
+    :root {
+      --bg:#0b1220; --card:#111a2e; --muted:#9aa4b2; --text:#e5e7eb; --accent:#60a5fa; --accent2:#34d399; --danger:#fb7185;
+      --border: rgba(255,255,255,.12);
+    }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: radial-gradient(1200px 700px at 15% 10%, #162a4a 0%, var(--bg) 60%); color: var(--text); }
+    header { padding: 22px 18px; border-bottom: 1px solid var(--border); background: rgba(0,0,0,.12); backdrop-filter: blur(6px); position: sticky; top:0; z-index: 5; }
+    h1 { margin:0; font-size: 18px; letter-spacing: .2px; }
+    .sub { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px; }
+    .grid { display:grid; grid-template-columns: 1.25fr .75fr; gap: 16px; align-items:start; }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } header { position: static; } }
+
+    .card { background: rgba(17,26,46,.9); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .card h2 { margin:0; padding: 14px 14px 0; font-size: 16px; }
+    .card .pad { padding: 14px; }
+
+    .controls { display:flex; flex-wrap:wrap; gap: 10px; padding: 14px; border-bottom: 1px solid var(--border); }
+    .controls input, .controls select {
+      background: rgba(255,255,255,.06); border:1px solid var(--border); color: var(--text); padding: 9px 10px; border-radius: 10px;
+      outline: none; font-size: 13px;
+    }
+    .controls input::placeholder { color: rgba(229,231,235,.6); }
+    .pill {
+      display:inline-flex; align-items:center; gap:8px; padding: 8px 10px; border:1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 12px;
+    }
+
+    table { width:100%; border-collapse: collapse; }
+    thead th { text-align:left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 10px 10px; border-bottom: 1px solid var(--border); }
+    tbody td { padding: 10px 10px; border-bottom: 1px solid rgba(255,255,255,.06); vertical-align: middle; font-size: 13px; }
+    tbody tr:hover { background: rgba(255,255,255,.04); }
+    .img { width: 52px; height: 52px; border-radius: 10px; border:1px solid rgba(255,255,255,.12); object-fit: cover; background: rgba(255,255,255,.04); }
+    .muted { color: var(--muted); }
+    .num { font-variant-numeric: tabular-nums; }
+
+    .qty { width: 74px; }
+    .btn {
+      cursor:pointer; border: 1px solid var(--border); background: rgba(96,165,250,.18); color: var(--text);
+      padding: 8px 10px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    }
+    .btn:hover { background: rgba(96,165,250,.28); }
+    .btn.secondary { background: rgba(52,211,153,.16); }
+    .btn.secondary:hover { background: rgba(52,211,153,.24); }
+    .btn.danger { background: rgba(251,113,133,.14); }
+    .btn.danger:hover { background: rgba(251,113,133,.22); }
+
+    .cart-item { display:grid; grid-template-columns: 1fr auto; gap: 10px; align-items:center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-meta { font-size: 12px; color: var(--muted); }
+    .totals { display:grid; gap: 6px; padding-top: 12px; }
+    .totals div { display:flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+    .totals strong { color: var(--text); }
+
+    .small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .kpi { display:flex; gap: 10px; flex-wrap:wrap; }
+
+    .row { display:grid; gap: 8px; }
+    .row label { font-size: 12px; color: var(--muted); }
+    .row input { width: 100%; }
+
+    .footnote { padding: 12px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Retailer Catalog & Order Form (Sample)</h1>
+      <div class="sub">
+        Browse the catalog on the left, add quantities, and generate an order file on the right. This is a static (no-backend) sample you can host for free.
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+
+      <section class="card" id="catalog">
+        <div class="controls">
+          <input id="search" type="search" placeholder="Search description, item number, EAN, brand…" style="flex:1; min-width: 240px" />
+          <select id="brandFilter" style="min-width: 180px"></select>
+          <select id="familyFilter" style="min-width: 180px"></select>
+          <span class="pill"><span>Items:</span> <strong id="count">0</strong></span>
+          <span class="pill"><span>Showing:</span> <strong id="showing">0</strong></span>
+        </div>
+        <div style="overflow:auto; max-height: calc(100vh - 220px);">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:66px">Image</th>
+                <th>Item</th>
+                <th>Description</th>
+                <th>EAN</th>
+                <th>Brand</th>
+                <th>Family</th>
+                <th class="num">Pack</th>
+                <th class="num">Stock</th>
+                <th class="num">Cost</th>
+                <th class="num">SRP</th>
+                <th style="width: 160px">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="footnote">Tip: If you add images named <strong>EAN.jpg</strong> into the <code>images/</code> folder, they will show automatically.</div>
+      </section>
+
+      <aside class="card" id="order">
+        <h2>Order</h2>
+        <div class="pad">
+          <div class="row">
+            <label>Account / Store name</label>
+            <input id="account" type="text" placeholder="e.g., Smith’s Toys" />
+          </div>
+          <div style="height:10px"></div>
+          <div class="row">
+            <label>PO number</label>
+            <input id="po" type="text" placeholder="e.g., PO-12345" />
+          </div>
+          <div style="height:10px"></div>
+          <div class="row">
+            <label>Delivery address</label>
+            <input id="address" type="text" placeholder="Street, town, postcode" />
+          </div>
+
+          <div style="height:14px"></div>
+          <div class="kpi">
+            <span class="pill">Lines: <strong id="cartLines">0</strong></span>
+            <span class="pill">Units: <strong id="cartUnits">0</strong></span>
+            <span class="pill">Total (Cost): <strong id="cartTotal">£0.00</strong></span>
+          </div>
+
+          <div style="height:12px"></div>
+          <div id="cart"></div>
+
+          <div class="totals">
+            <div><span>Merchandise total (cost)</span><strong id="totalCost">£0.00</strong></div>
+            <div><span>Estimated SRP value</span><strong id="totalSRP">£0.00</strong></div>
+          </div>
+
+          <div style="height:14px"></div>
+          <button class="btn secondary" id="downloadCsv">Download Order CSV</button>
+          <button class="btn" id="copySummary" style="margin-left:8px">Copy Summary</button>
+          <button class="btn danger" id="clearCart" style="margin-left:8px">Clear</button>
+
+          <div style="height:10px"></div>
+          <div class="small">
+            No payment is taken here. Retailers generate an order file and send it to you (email, upload, etc.).
+            This is meant as a free, lightweight “portal-style” stopgap.
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+<script>
+  const GBP = new Intl.NumberFormat('en-GB', { style:'currency', currency:'GBP' });
+
+  let PRODUCTS = [];
+  let FILTERED = [];
+  const CART = new Map(); // key=item_number, value={qty, p}
+
+  const els = {
+    rows: document.getElementById('rows'),
+    search: document.getElementById('search'),
+    brand: document.getElementById('brandFilter'),
+    family: document.getElementById('familyFilter'),
+    count: document.getElementById('count'),
+    showing: document.getElementById('showing'),
+    cart: document.getElementById('cart'),
+    cartLines: document.getElementById('cartLines'),
+    cartUnits: document.getElementById('cartUnits'),
+    cartTotal: document.getElementById('cartTotal'),
+    totalCost: document.getElementById('totalCost'),
+    totalSRP: document.getElementById('totalSRP'),
+    account: document.getElementById('account'),
+    po: document.getElementById('po'),
+    address: document.getElementById('address'),
+    downloadCsv: document.getElementById('downloadCsv'),
+    copySummary: document.getElementById('copySummary'),
+    clearCart: document.getElementById('clearCart')
+  };
+
+  function uniq(arr) { return [...new Set(arr)].filter(Boolean).sort((a,b)=>a.localeCompare(b)); }
+
+  function populateFilters() {
+    const brands = ['All brands', ...uniq(PRODUCTS.map(p=>p.brand))];
+    const families = ['All families', ...uniq(PRODUCTS.map(p=>p.family))];
+
+    els.brand.innerHTML = brands.map(b=>`<option value="${b}">${b}</option>`).join('');
+    els.family.innerHTML = families.map(f=>`<option value="${f}">${f}</option>`).join('');
+  }
+
+  function match(p, q) {
+    if (!q) return true;
+    q = q.toLowerCase();
+    const hay = `${p.item_number} ${p.description} ${p.ean} ${p.brand} ${p.family}`.toLowerCase();
+    return hay.includes(q);
+  }
+
+  function applyFilters() {
+    const q = els.search.value.trim();
+    const b = els.brand.value;
+    const f = els.family.value;
+
+    FILTERED = PRODUCTS.filter(p =>
+      match(p, q) &&
+      (b === 'All brands' || p.brand === b) &&
+      (f === 'All families' || p.family === f)
+    );
+
+    renderRows();
+  }
+
+  function renderRows() {
+    els.showing.textContent = FILTERED.length;
+
+    const html = FILTERED.slice(0, 600).map(p => {
+      const id = encodeURIComponent(p.item_number);
+      const stock = p.available_stock ?? 0;
+      const img = p.image || 'assets/placeholder.svg';
+      return `
+        <tr>
+          <td><img class="img" src="${img}" alt="${p.description}" onerror="this.onerror=null;this.src='assets/placeholder.svg'" /></td>
+          <td class="num"><strong>${p.item_number}</strong></td>
+          <td>${p.description}</td>
+          <td class="num">${p.ean || '<span class="muted">—</span>'}</td>
+          <td>${p.brand}</td>
+          <td>${p.family}</td>
+          <td class="num">${p.pack_size || 0}</td>
+          <td class="num">${stock}</td>
+          <td class="num">${Number.isFinite(p.cost_price) ? GBP.format(p.cost_price) : '—'}</td>
+          <td class="num">${Number.isFinite(p.srp) ? GBP.format(p.srp) : '—'}</td>
+          <td>
+            <input class="qty" type="number" min="0" step="1" placeholder="0" id="q_${id}" />
+            <button class="btn" onclick="addToCart('${id}')">Add</button>
+          </td>
+        </tr>`;
+    }).join('');
+
+    els.rows.innerHTML = html || `<tr><td colspan="11" class="muted">No items match your filters.</td></tr>`;
+
+    if (FILTERED.length > 600) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="11" class="muted">Showing first 600 items for speed. Narrow your search to see more.</td>`;
+      els.rows.appendChild(tr);
+    }
+  }
+
+  window.addToCart = function(itemEncoded) {
+    const item = decodeURIComponent(itemEncoded);
+    const p = PRODUCTS.find(x => x.item_number === item);
+    const input = document.getElementById('q_' + itemEncoded);
+    const qty = parseInt(input?.value || '0', 10);
+    if (!p || !qty || qty <= 0) return;
+
+    const existing = CART.get(item);
+    const newQty = (existing?.qty || 0) + qty;
+    CART.set(item, { qty: newQty, p });
+    input.value = '';
+    renderCart();
+  }
+
+  function renderCart() {
+    if (CART.size === 0) {
+      els.cart.innerHTML = `<div class="small">No items added yet. Add quantities from the catalog.</div>`;
+      updateTotals();
+      return;
+    }
+
+    const items = [...CART.values()].sort((a,b)=>a.p.brand.localeCompare(b.p.brand) || a.p.description.localeCompare(b.p.description));
+
+    els.cart.innerHTML = items.map(({qty, p}) => {
+      const cost = (p.cost_price || 0) * qty;
+      const srp = (p.srp || 0) * qty;
+      const pack = p.pack_size || 0;
+      const packOk = pack ? (qty % pack === 0) : true;
+      const packNote = pack ? (packOk ? `Pack OK (${pack})` : `Not a multiple of pack (${pack})`) : 'Pack —';
+      return `
+        <div class="cart-item">
+          <div>
+            <div><strong class="num">${p.item_number}</strong> — ${p.description}</div>
+            <div class="cart-meta">EAN: ${p.ean || '—'} · ${packNote} · Stock: ${p.available_stock ?? 0}</div>
+            <div class="cart-meta">Qty: <input type="number" min="0" step="1" value="${qty}" style="width:80px" oninput="setQty('${encodeURIComponent(p.item_number)}', this.value)" /></div>
+          </div>
+          <div style="text-align:right">
+            <div class="num">Cost: <strong>${GBP.format(cost)}</strong></div>
+            <div class="num muted">SRP: ${GBP.format(srp)}</div>
+            <button class="btn danger" onclick="removeItem('${encodeURIComponent(p.item_number)}')">Remove</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    updateTotals();
+  }
+
+  window.setQty = function(itemEncoded, v) {
+    const item = decodeURIComponent(itemEncoded);
+    const q = parseInt(v || '0', 10);
+    if (!CART.has(item)) return;
+    if (!q || q <= 0) { CART.delete(item); }
+    else { CART.get(item).qty = q; }
+    renderCart();
+  }
+
+  window.removeItem = function(itemEncoded) {
+    const item = decodeURIComponent(itemEncoded);
+    CART.delete(item);
+    renderCart();
+  }
+
+  function updateTotals() {
+    let lines = 0, units = 0, totalCost = 0, totalSRP = 0;
+    for (const {qty, p} of CART.values()) {
+      lines += 1;
+      units += qty;
+      totalCost += (p.cost_price || 0) * qty;
+      totalSRP += (p.srp || 0) * qty;
+    }
+    els.cartLines.textContent = lines;
+    els.cartUnits.textContent = units;
+    els.cartTotal.textContent = GBP.format(totalCost);
+    els.totalCost.textContent = GBP.format(totalCost);
+    els.totalSRP.textContent = GBP.format(totalSRP);
+  }
+
+  function buildCsv() {
+    const account = (els.account.value || '').replace(/?
+/g,' ').trim();
+    const po = (els.po.value || '').replace(/?
+/g,' ').trim();
+    const address = (els.address.value || '').replace(/?
+/g,' ').trim();
+
+    const header = [
+      ['Account', account],
+      ['PO Number', po],
+      ['Delivery Address', address],
+      ['Generated', new Date().toISOString()],
+      [],
+      ['Item Number','Description','EAN','Pack Size','Qty','Unit Cost','Line Cost','SRP','Stock']
+    ];
+
+    const lines = [...CART.values()].map(({qty, p}) => [
+      p.item_number,
+      p.description,
+      p.ean,
+      p.pack_size || 0,
+      qty,
+      p.cost_price ?? '',
+      ((p.cost_price || 0) * qty).toFixed(2),
+      p.srp ?? '',
+      p.available_stock ?? 0
+    ]);
+
+    const rows = header.concat(lines);
+    return rows.map(r => r.map(x => {
+      const s = (x === null || x === undefined) ? '' : String(x);
+      if (/[",
+]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+      return s;
+    }).join(',')).join('
+');
+  }
+
+  function download(filename, text) {
+    const el = document.createElement('a');
+    el.setAttribute('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(text));
+    el.setAttribute('download', filename);
+    el.style.display = 'none';
+    document.body.appendChild(el);
+    el.click();
+    document.body.removeChild(el);
+  }
+
+  els.downloadCsv.addEventListener('click', () => {
+    if (CART.size === 0) return alert('Cart is empty. Add items first.');
+    const po = (els.po.value || 'order').trim().replace(/\s+/g,'_');
+    const csv = buildCsv();
+    download(`order_${po}.csv`, csv);
+  });
+
+  els.copySummary.addEventListener('click', async () => {
+    if (CART.size === 0) return alert('Cart is empty.');
+    const csv = buildCsv();
+    const text = 'ORDER SUMMARY
+' + csv;
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Order summary copied to clipboard.');
+    } catch (e) {
+      alert('Could not copy automatically. Use Download CSV instead.');
+    }
+  });
+
+  els.clearCart.addEventListener('click', () => {
+    CART.clear();
+    renderCart();
+  });
+
+  els.search.addEventListener('input', () => applyFilters());
+  els.brand.addEventListener('change', () => applyFilters());
+  els.family.addEventListener('change', () => applyFilters());
+
+  async function init() {
+    const res = await fetch('products.json');
+    PRODUCTS = await res.json();
+
+    PRODUCTS = PRODUCTS.map(p => {
+      p.cost_price = (p.cost_price === null || p.cost_price === undefined || p.cost_price === '') ? NaN : Number(p.cost_price);
+      p.srp = (p.srp === null || p.srp === undefined || p.srp === '') ? NaN : Number(p.srp);
+      p.pack_size = Number(p.pack_size || 0);
+      p.available_stock = Number(p.available_stock || 0);
+      return p;
+    });
+
+    els.count.textContent = PRODUCTS.length;
+    populateFilters();
+    FILTERED = PRODUCTS;
+    renderRows();
+    renderCart();
+  }
+
+  init();
+</script>
+</body>
+</html>
